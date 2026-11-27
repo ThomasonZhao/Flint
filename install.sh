@@ -18,7 +18,6 @@ for arg in "$@"; do
             packages=true
             ;;
         --extensions) extensions=true ;;
-        --stow) ;; # Compatibility with the old link-only invocation.
         --help)
             printf '%s\n' 'Usage: ./install.sh [--packages] [--desktop] [--extensions]'
             exit 0
@@ -45,10 +44,11 @@ if $packages; then
                 printf '%s\n' 'Install Homebrew from https://brew.sh, then rerun.' >&2
                 exit 1
             fi
+            # The Brewfile is the only package list; CLI-only installs skip casks.
             if $desktop; then
                 brew bundle --file="$ROOT/Brewfile"
             else
-                brew install git zsh vim tmux fzf ripgrep fd bat eza zoxide python
+                grep '^brew ' "$ROOT/Brewfile" | brew bundle --file=-
             fi
             ;;
         Linux)
@@ -57,7 +57,7 @@ if $packages; then
                 exit 1
             fi
             sudo apt-get update
-            sudo apt-get install -y git zsh vim tmux fzf ripgrep fd-find bat zoxide python3 ncurses-term
+            sudo apt-get install -y git zsh vim tmux fzf ripgrep fd-find zoxide python3 ncurses-term nodejs npm
             if $desktop; then
                 printf '%s\n' 'Install VS Code, Ghostty, and Obsidian from their official Linux downloads.'
             fi
@@ -74,10 +74,20 @@ if $packages; then
         git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$omz"
     fi
     [[ -d $omz ]] || omz="$HOME/.oh-my-zsh"
-    for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
-        [[ -d $omz/custom/plugins/$plugin ]] ||
-            git clone --depth 1 "https://github.com/zsh-users/$plugin.git" "$omz/custom/plugins/$plugin"
-    done
+    plugin() {
+        [[ -d $omz/custom/plugins/$2 ]] ||
+            git clone --depth 1 "https://github.com/$1.git" "$omz/custom/plugins/$2"
+    }
+    plugin zsh-users/zsh-autosuggestions zsh-autosuggestions
+    plugin zsh-users/zsh-syntax-highlighting zsh-syntax-highlighting
+    plugin MichaelAquilina/zsh-you-should-use you-should-use
+
+    # Claude Code status line; the npm package places it at ~/.claude/ccline/ccline.
+    # A user prefix avoids sudo with apt's npm, whose global prefix is /usr/local.
+    if [[ ! -x $HOME/.claude/ccline/ccline ]] &&
+        ! npm install -g --prefix "$HOME/.local" @cometix/ccline; then
+        printf '%s\n' 'Could not install ccline; run: npm install -g --prefix ~/.local @cometix/ccline' >&2
+    fi
 fi
 if ! command -v python3 >/dev/null; then
     printf '%s\n' 'python3 is required; use --packages.' >&2
@@ -207,6 +217,12 @@ for file in "${ghostty_legacy[@]}"; do
     fi
 done
 link "$ROOT/config/flint/ghostty.conf" "$HOME/.config/ghostty/config.ghostty"
+
+# Claude Code -----------------------------------------------------------------
+
+# settings.json is rewritten by Claude Code, so merge it instead of linking.
+link "$ROOT/config/claude/ccline.toml" "$HOME/.claude/ccline/config.toml"
+python3 "$ROOT/scripts/claude.py" "$backup"
 
 # VS Code and private file permissions ----------------------------------------
 

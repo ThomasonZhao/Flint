@@ -1,0 +1,14 @@
+# CCometixLine: "minimal" preset (model, context, cache, cost; no icons)
+preset = "minimal"
+palette = "terminal"
+skin = "plain"
+glyphs = "unicode"
+separator = " · "
+
+[[line]]
+left = [
+  { metric = "model", icon = "" },
+  { metric = "context", widget = "text", icon = "", format = "{pct}%" },
+  { metric = "cache", icon = "", format = "[cache {left}][cache {cold}]" },
+  { metric = "cost", icon = "" },
+]

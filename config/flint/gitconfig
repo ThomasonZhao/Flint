@@ -11,11 +11,45 @@
 [fetch]
     prune = true
 
+[push]
+    autoSetupRemote = true   # plain `git push` (gp) works on new branches
+    followTags = true
+
+[pull]
+    rebase = true            # no merge bubbles from `git pull` (gl)
+
+[rebase]
+    autoSquash = true        # fixup!/squash! commits sort themselves
+    autoStash = true
+    updateRefs = true        # stacked branches move together
+
+[rerere]
+    enabled = true           # remember and reuse conflict resolutions
+    autoupdate = true
+
 [diff]
     algorithm = histogram
+    colorMoved = plain       # moved lines show differently from edits
+    mnemonicPrefix = true
+    renames = true
 
 [merge]
     conflictStyle = zdiff3
+
+[commit]
+    verbose = true           # show the diff while writing the message
+
+[branch]
+    sort = -committerdate    # most recent branches first
+
+[tag]
+    sort = version:refname
+
+[column]
+    ui = auto
+
+[help]
+    autocorrect = prompt     # offer the fix for typos like `git stats`
 
 # Local identity and machine-specific options take precedence.
 [include]

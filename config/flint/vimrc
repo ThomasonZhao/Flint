@@ -1,45 +1,50 @@
 " ── Flint .vimrc ──────────────────────────────────────────────
 " Practical defaults for occasional-to-moderate Vim use.
-" No plugins required — everything here ships with Vim.
+" No plugin manager — everything here ships with Vim (or fzf).
+
+" ── Vim's own defaults ────────────────────────────────────────
+" A ~/.vimrc disables defaults.vim; load it explicitly. It provides
+" filetype/syntax, no Esc delay (ttimeout), mouse, incremental search,
+" and returning to the last cursor position when reopening a file.
+unlet! skip_defaults_vim
+source $VIMRUNTIME/defaults.vim
 
 " ── General ───────────────────────────────────────────────────
-set nocompatible              " use Vim defaults, not Vi
-filetype plugin indent on     " detect filetypes and load plugins
-syntax on                     " syntax highlighting
-
-set encoding=utf-8            " UTF-8 everywhere
+set encoding=utf-8            " UTF-8 even on servers with LANG=C
 set hidden                    " allow switching buffers without saving
 set autoread                  " reload files changed outside Vim
 set history=1000              " generous command history
-set undolevels=1000           " generous undo
 
 " ── Display ───────────────────────────────────────────────────
 set number                    " line numbers
 set relativenumber            " relative numbers (easy jumps: 5j, 12k)
 set cursorline                " highlight current line
-set showcmd                   " show partial commands in status line
-set showmode                  " show current mode
 set laststatus=2              " always show status line
-set ruler                     " cursor position in status line
 set scrolloff=8               " keep 8 lines above/below cursor
 set sidescrolloff=8           " keep 8 columns left/right of cursor
 set signcolumn=auto           " show sign column when needed
-set wildmenu                  " visual autocomplete for commands
 set wildmode=longest:full,full
+silent! set wildoptions=pum,fuzzy   " popup + fuzzy :command completion (Vim 9)
 
 " ── Indentation ───────────────────────────────────────────────
+" autoindent, not smartindent: smartindent fights filetype indent rules
+" (e.g. a Python '#' comment jumping to column 0).
 set expandtab                 " spaces, not tabs
 set tabstop=4                 " display width of \t
 set shiftwidth=4              " indent width for >> and auto
 set softtabstop=4             " spaces inserted per <Tab>
-set smartindent               " smart auto-indenting
+set autoindent                " keep the previous line's indent
 set shiftround                " round indent to multiple of shiftwidth
 
 " ── Search ────────────────────────────────────────────────────
-set incsearch                 " search as you type
 set hlsearch                  " highlight matches
 set ignorecase                " case-insensitive search...
 set smartcase                 " ...unless you use uppercase
+if executable('rg')
+    " :grep uses ripgrep; results land in the quickfix list (:copen).
+    set grepprg=rg\ --vimgrep\ --smart-case
+    set grepformat^=%f:%l:%c:%m
+endif
 
 " ── Splits ────────────────────────────────────────────────────
 set splitbelow                " new horizontal splits go below
@@ -58,7 +63,6 @@ endif
 
 " ── Performance ───────────────────────────────────────────────
 set lazyredraw                " don't redraw during macros
-set ttyfast                   " fast terminal connection
 set updatetime=250            " faster CursorHold (default 4000)
 set timeoutlen=500            " mapping timeout (ms)
 
@@ -75,9 +79,27 @@ if has('persistent_undo')
     set undofile
     let &undodir = s:state . '/undo//'
 endif
-set swapfile
-set nobackup
-set writebackup
+
+" ── Bundled optional packages ─────────────────────────────────
+" Ship with Vim 9.1; silently skipped on older Vim (e.g. Ubuntu LTS).
+"   comment      gcc / gc{motion} toggles comments
+"   editorconfig honors a project's .editorconfig
+"   hlyank       briefly highlights yanked text
+"   matchit      % also jumps between if/else/endif, tags, etc.
+for s:pack in ['comment', 'editorconfig', 'hlyank', 'matchit']
+    execute 'silent! packadd! ' . s:pack
+endfor
+
+" fzf ships a small Vim plugin providing :FZF (uses $FZF_DEFAULT_COMMAND).
+for s:fzf in ['/opt/homebrew/opt/fzf/plugin/fzf.vim',
+            \ '/usr/local/opt/fzf/plugin/fzf.vim',
+            \ '/usr/share/doc/fzf/examples/plugin/fzf.vim',
+            \ '/usr/share/doc/fzf/examples/fzf.vim']
+    if filereadable(s:fzf)
+        execute 'source ' . fnameescape(s:fzf)
+        break
+    endif
+endfor
 
 " ── Leader key ────────────────────────────────────────────────
 let mapleader = ' '           " Space as leader — easy to reach
@@ -91,6 +113,9 @@ nnoremap <leader><space> :nohlsearch<CR>
 nnoremap <leader>w :w<CR>
 nnoremap <leader>q :q<CR>
 
+" Fuzzy-find a file (fzf), or fall back to the file explorer
+nnoremap <expr> <leader>f exists(':FZF') ? ":FZF\<CR>" : ":Explore\<CR>"
+
 " Move between splits with Ctrl + hjkl
 nnoremap <C-h> <C-w>h
 nnoremap <C-j> <C-w>j
@@ -98,8 +123,8 @@ nnoremap <C-k> <C-w>k
 nnoremap <C-l> <C-w>l
 
 " Move lines up/down in visual mode
-vnoremap J :m '>+1<CR>gv=gv
-vnoremap K :m '<-2<CR>gv=gv
+xnoremap J :m '>+1<CR>gv=gv
+xnoremap K :m '<-2<CR>gv=gv
 
 " Keep cursor centered when scrolling
 nnoremap <C-d> <C-d>zz
@@ -110,8 +135,8 @@ nnoremap n nzzzv
 nnoremap N Nzzzv
 
 " Reselect visual block after indent
-vnoremap < <gv
-vnoremap > >gv
+xnoremap < <gv
+xnoremap > >gv
 
 " Y yanks to end of line (consistent with C and D)
 nnoremap Y y$
@@ -131,7 +156,13 @@ let g:netrw_liststyle = 3     " tree view
 let g:netrw_winsize = 25      " 25% width
 
 " ── Colorscheme ───────────────────────────────────────────────
-" Use a built-in scheme that looks good in most terminals
+" True color when the terminal (or tmux, configured for RGB) supports it.
+if has('termguicolors') && ($COLORTERM =~# 'truecolor\|24bit' || !empty($TMUX))
+    " Explicit escapes so true color also works under TERM=tmux-256color.
+    let &t_8f = "\<Esc>[38;2;%lu;%lu;%lum"
+    let &t_8b = "\<Esc>[48;2;%lu;%lu;%lum"
+    set termguicolors
+endif
 set background=dark
 silent! colorscheme retrobox
 

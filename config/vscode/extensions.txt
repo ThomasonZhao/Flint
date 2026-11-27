@@ -1,10 +1,11 @@
 # Core workflow; enable language extensions per workspace/profile.
 ms-vscode-remote.remote-ssh
 vscodevim.vim
+anthropic.claude-code
 vscode-icons-team.vscode-icons
 ms-python.python
 ms-python.vscode-pylance
-ms-python.black-formatter
+charliermarsh.ruff
 ms-toolsai.jupyter
 rust-lang.rust-analyzer
 ms-vscode.cpptools

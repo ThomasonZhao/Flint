@@ -20,7 +20,8 @@ export PAGER=less
 export LESS=-FRX
 
 # History and completion data stay out of the home directory.
-mkdir -p "$XDG_CACHE_HOME/zsh" "$XDG_STATE_HOME/zsh"
+[[ -d $XDG_CACHE_HOME/zsh && -d $XDG_STATE_HOME/zsh ]] ||
+    mkdir -p "$XDG_CACHE_HOME/zsh" "$XDG_STATE_HOME/zsh"
 HISTFILE=$XDG_STATE_HOME/zsh/history
 HISTSIZE=50000
 SAVEHIST=50000
@@ -35,11 +36,27 @@ ZSH_COMPDUMP=$XDG_CACHE_HOME/zsh/zcompdump-$ZSH_VERSION
 ZSH_THEME=robbyrussell
 # Updates are explicit so opening a terminal never waits for Git.
 zstyle ':omz:update' mode disabled
+# Built-in keys: Up searches history by prefix, Ctrl-X Ctrl-E edits in $EDITOR.
 plugins=(
-    git      # Familiar Git aliases, including gst, gco, and gp.
-    sudo     # Double Escape prepends sudo.
-    extract  # One command for common archive formats.
+    git                # gst, gaa, gcmsg, gsw, gswc, gpsup, glol, gds, gcn!, grbi.
+    sudo               # Double Escape prepends sudo.
+    extract            # `x file` unpacks common archive formats.
+    aliases            # `als` lists aliases; `als git` searches them.
+    uv                 # Completion plus uva, uvi, uvl, uvlu.
+    docker             # Completion plus dcls, dbl, and friends.
+    copypath copyfile  # Copy the current path or a file's contents.
+    copybuffer         # Ctrl-O copies the command line.
+    colored-man-pages
 )
+# Reminds you when a typed command has an alias; installed by --packages.
+[[ -d $ZSH/custom/plugins/you-should-use ]] && plugins+=(you-should-use)
+# Remind after output, and skip aliases that are just name preferences.
+YSU_MESSAGE_POSITION=after
+YSU_IGNORED_ALIASES=(python py pip)
+
+# you-should-use runs `tput` five times while loading (~10 ms of forks);
+# answer from zsh's built-in terminfo instead, only during startup.
+zmodload zsh/terminfo 2>/dev/null && tput() { echoti "$@" 2>/dev/null }
 
 if [[ -r $ZSH/oh-my-zsh.sh ]]; then
     source "$ZSH/oh-my-zsh.sh"
@@ -49,6 +66,7 @@ else
     compinit -d "$ZSH_COMPDUMP"
     PROMPT='%F{green}%n@%m%f %F{blue}%~%f %# '
 fi
+(( $+functions[tput] )) && unfunction tput
 
 # Shell behavior and completion -----------------------------------------------
 
@@ -92,56 +110,12 @@ alias zshrc='${EDITOR:-vim} "$XDG_CONFIG_HOME/flint/local/zshrc"'
 alias reload='source ~/.zshrc'
 alias sshconfig='${EDITOR:-vim} "$XDG_CONFIG_HOME/flint/local/ssh.conf"'
 
-alias gpuo='git push -u origin HEAD'
-alias glog5='git log --oneline -5'
-
 alias python='python3'
 alias py='python3'
 alias pip='python3 -m pip'
 
 alias d='docker'
-alias dc='docker compose'
-alias k='kubectl'
-
-# Small helpers ---------------------------------------------------------------
-
-mkcd() {
-    mkdir -p "$1" && cd "$1"
-}
-
-# Jump to the current worktree root.
-croot() {
-    local root
-    root=$(git rev-parse --show-toplevel) && cd "$root"
-}
-
-serve() {
-    python3 -m http.server "${1:-8000}"
-}
-
-mkvenv() {
-    python3 -m venv "${1:-.venv}" && source "${1:-.venv}/bin/activate"
-}
-
-# Activate the nearest virtual environment, searching parent directories.
-activate() {
-    local dir=$PWD
-
-    while true; do
-        if [[ -f $dir/.venv/bin/activate ]]; then
-            source "$dir/.venv/bin/activate"
-            return
-        elif [[ -f $dir/venv/bin/activate ]]; then
-            source "$dir/venv/bin/activate"
-            return
-        fi
-        [[ $dir == / ]] && break
-        dir=${dir:h}
-    done
-
-    print -u2 'No .venv or venv found'
-    return 1
-}
+alias t='tmux new-session -A -s main'
 
 # Tool integrations -----------------------------------------------------------
 

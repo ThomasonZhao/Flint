@@ -13,11 +13,22 @@ Keep this repo in place: installed configs link into `config/`. Open a new termi
 
 ## Customize
 
-Shared settings: `config/flint/` and `config/vscode/`.
+Shared settings: `config/flint/`, `config/vscode/`, and `config/claude/`.
 Private settings and secrets: `~/.config/flint/local/` (see `config/examples/`).
 Use `zshrc` or `sshconfig` to edit local overrides.
 For lasting VS Code changes, edit `local/vscode.json` and rerun the installer.
+Claude Code works the same way with `local/claude.json`; keys Claude Code adds itself are kept.
 Ghostty uses `config/flint/ghostty.conf` directly, with no local override.
+
+## Handy keys
+
+- zsh: `als` lists aliases (`als git` searches), and typing a long form prints its alias.
+  `t` attaches tmux session `main`; Esc Esc adds sudo; Ctrl-O copies the line;
+  Ctrl-X Ctrl-E edits it in Vim; Ctrl-R / Ctrl-T / Alt-C use fzf.
+- tmux (prefix Ctrl-a): `|` `-` split, `g` popup shell, `e` edit local config,
+  `r` reload, Alt+1..5 switch windows.
+- Vim (leader Space): `f` find file, `gcc` comment, `:grep` uses ripgrep.
+- SSH reuses one connection per host for 10 minutes; `ssh -O exit host` closes it.
 
 ## Remote tmux
 
